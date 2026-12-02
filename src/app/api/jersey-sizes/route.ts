@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { redis } from "@/lib/storage/redis";
 
-const JERSEY_SIZES_KEY = "jersey_size_submissions";
+// Survey 2 (Dec 2026): kid name, sport, shirt/pants size, jersey number, parent, email.
+// Survey 1 answers stay in the old list; read them with ?survey=1.
+const JERSEY_SIZES_KEY = "jersey_size_submissions_survey2";
+const SURVEY1_KEY = "jersey_size_submissions";
 const LEADS_KEY = "leads";
 const ADMIN_PIN = process.env.ADMIN_PIN || "6886";
 
@@ -16,7 +19,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const {
       athleteName, sports, jerseySize, trackPantsSize,
-      parentName, phone, email, notes,
+      jerseyNumber, parentName, email,
     } = body;
 
     // Validate required fields
@@ -32,8 +35,11 @@ export async function POST(request: Request) {
     if (!trackPantsSize || !VALID_SIZES.includes(trackPantsSize)) {
       return NextResponse.json({ error: "Invalid track pants size" }, { status: 400 });
     }
-    if (!parentName?.trim() || !phone?.trim() || !email?.trim()) {
-      return NextResponse.json({ error: "Parent name, phone, and email are required" }, { status: 400 });
+    if (typeof jerseyNumber !== "string" || !/^\d{1,2}$/.test(jerseyNumber)) {
+      return NextResponse.json({ error: "Jersey number must be 0–99" }, { status: 400 });
+    }
+    if (!parentName?.trim() || !email?.trim()) {
+      return NextResponse.json({ error: "Parent name and email are required" }, { status: 400 });
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       return NextResponse.json({ error: "Invalid email" }, { status: 400 });
@@ -45,9 +51,8 @@ export async function POST(request: Request) {
       sports,
       jerseySize,
       trackPantsSize,
-      notes: typeof notes === "string" ? notes.trim().slice(0, 300) : "",
+      jerseyNumber,
       parentName: parentName.trim().slice(0, 100),
-      phone: phone.trim(),
       email: email.trim().toLowerCase(),
       timestamp: new Date().toISOString(),
     };
@@ -60,9 +65,8 @@ export async function POST(request: Request) {
       id: submission.id,
       email: submission.email,
       name: submission.parentName,
-      phone: submission.phone,
       source: "jersey_sizes",
-      context: `Jersey sizes — Athlete: ${submission.athleteName}, Sports: ${submission.sports.join(", ")}, Jersey: ${submission.jerseySize}, Track pants: ${submission.trackPantsSize}`,
+      context: `Jersey sizes (survey 2) — Kid: ${submission.athleteName}, Sports: ${submission.sports.join(", ")}, Jersey: ${submission.jerseySize}, Pants: ${submission.trackPantsSize}, Jersey #${submission.jerseyNumber}`,
       timestamp: submission.timestamp,
     };
     await redis.lpush(LEADS_KEY, JSON.stringify(lead));
@@ -86,7 +90,8 @@ export async function GET(request: Request) {
   }
 
   try {
-    const raw = await redis.lrange(JERSEY_SIZES_KEY, 0, -1);
+    const key = searchParams.get("survey") === "1" ? SURVEY1_KEY : JERSEY_SIZES_KEY;
+    const raw = await redis.lrange(key, 0, -1);
     const submissions = raw.map((item: string | object) =>
       typeof item === "string" ? JSON.parse(item) : item
     );
@@ -96,19 +101,29 @@ export async function GET(request: Request) {
       const jerseyCount: Record<string, number> = {};
       const pantsCount: Record<string, number> = {};
       const sportCount: Record<string, number> = {};
+      const numberOwners: Record<string, string[]> = {};
 
       for (const s of submissions) {
-        const sub = s as { jerseySize: string; trackPantsSize: string; sports: string[] };
+        const sub = s as {
+          athleteName: string; jerseySize: string; trackPantsSize: string;
+          sports: string[]; jerseyNumber?: string;
+        };
         jerseyCount[sub.jerseySize] = (jerseyCount[sub.jerseySize] || 0) + 1;
         pantsCount[sub.trackPantsSize] = (pantsCount[sub.trackPantsSize] || 0) + 1;
         for (const sport of sub.sports || []) sportCount[sport] = (sportCount[sport] || 0) + 1;
+        if (sub.jerseyNumber) (numberOwners[sub.jerseyNumber] ||= []).push(sub.athleteName);
       }
+      // Numbers picked by more than one kid — sort these out before ordering
+      const duplicateNumbers = Object.fromEntries(
+        Object.entries(numberOwners).filter(([, names]) => names.length > 1)
+      );
 
       return NextResponse.json({
         total: submissions.length,
         jerseySizes: jerseyCount,
         trackPantsSizes: pantsCount,
         bySport: sportCount,
+        duplicateNumbers,
       }, {
         headers: { "Cache-Control": "no-store" },
       });

@@ -8,7 +8,7 @@ import { generateBreadcrumbLD } from "@/lib/seo/json-ld";
 export const metadata: Metadata = generateSEOMetadata({
   title: "Jersey Sizes — LevelUP Sports",
   description:
-    "Submit your athlete's jersey and track pants sizes for their LevelUP Sports kit. One quick form per athlete — we handle the rest.",
+    "Submit your kid’s shirt size, pants size and jersey number for their LevelUP Sports kit. One quick form per kid — we handle the rest.",
   path: "/jersey-sizes",
 });
 
@@ -41,8 +41,8 @@ export default function JerseySizesPage() {
               Jersey Sizes
             </h1>
             <p className="mt-2 text-neutral-500 text-sm">
-              Tell us your athlete&rsquo;s sizes so their jersey and track pants fit
-              right on day one. One form per athlete.
+              Tell us your kid&rsquo;s sizes and the number they want on the back of
+              their jersey. One form per kid.
             </p>
           </div>
         </Container>

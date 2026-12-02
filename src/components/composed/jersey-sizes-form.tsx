@@ -3,7 +3,7 @@
 import { useState, useCallback } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { cn } from "@/lib/utils/cn";
-import { Check, Loader2, User, Phone, Mail, Shirt } from "lucide-react";
+import { Check, Loader2, User, Mail, Shirt, Hash } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SPORTS } from "@/lib/constants/site";
 
@@ -26,9 +26,8 @@ interface JerseySizesFormData {
   sports: string[];
   jerseySize: string;
   trackPantsSize: string;
-  notes: string;
+  jerseyNumber: string;
   parentName: string;
-  phone: string;
   email: string;
 }
 
@@ -37,9 +36,8 @@ const EMPTY_FORM: JerseySizesFormData = {
   sports: [],
   jerseySize: "",
   trackPantsSize: "",
-  notes: "",
+  jerseyNumber: "",
   parentName: "",
-  phone: "",
   email: "",
 };
 
@@ -94,8 +92,8 @@ export function JerseySizesForm() {
     form.sports.length > 0 &&
     form.jerseySize !== "" &&
     form.trackPantsSize !== "" &&
+    /^\d{1,2}$/.test(form.jerseyNumber) &&
     form.parentName.trim() !== "" &&
-    form.phone.trim() !== "" &&
     form.email.trim() !== "";
 
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
@@ -133,7 +131,7 @@ export function JerseySizesForm() {
         </motion.div>
         <h3 className="font-display text-xl font-bold text-neutral-900 mb-2">Sizes received!</h3>
         <p className="text-neutral-500 mb-4">
-          {form.athleteName.trim()}&rsquo;s jersey and track pants are on the list.
+          {form.athleteName.trim()}&rsquo;s kit, with #{form.jerseyNumber} on the back, is on the list.
           We&rsquo;ll reach out when the kit is ready for pickup.
         </p>
         <Button
@@ -159,12 +157,12 @@ export function JerseySizesForm() {
         <div>
           <h3 className="font-display text-lg font-bold text-neutral-900 mb-4 flex items-center gap-2">
             <Shirt className="h-5 w-5 text-accent" />
-            Athlete details
+            Kid details
           </h3>
           <div className="space-y-4">
             <div>
               <label htmlFor="jersey-athlete-name" className="block text-sm font-medium text-neutral-700 mb-1">
-                Athlete&rsquo;s name
+                Kid&rsquo;s name
               </label>
               <div className="relative">
                 <User className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
@@ -172,13 +170,13 @@ export function JerseySizesForm() {
                   id="jersey-athlete-name" type="text" required
                   value={form.athleteName}
                   onChange={(e) => setForm((f) => ({ ...f, athleteName: e.target.value }))}
-                  placeholder="Name as it should appear on our roster"
+                  placeholder="First and last name"
                   className={cn(inputCn, "pl-10")}
                 />
               </div>
             </div>
             <fieldset>
-              <legend className="block text-sm font-medium text-neutral-700 mb-2">Sports they train in</legend>
+              <legend className="block text-sm font-medium text-neutral-700 mb-2">Sport</legend>
               <div className="grid grid-cols-2 gap-2.5">
                 {SPORTS.map((sport) => (
                   <button
@@ -205,13 +203,13 @@ export function JerseySizesForm() {
         {/* ── Sizes ─────────────────────────────── */}
         <div className="space-y-5 border-t border-neutral-100 pt-5">
           <SizePicker
-            legend="Jersey size"
+            legend="Shirt size"
             name="jersey"
             value={form.jerseySize}
             onChange={(v) => setForm((f) => ({ ...f, jerseySize: v }))}
           />
           <SizePicker
-            legend="Track pants size"
+            legend="Pants size"
             name="pants"
             value={form.trackPantsSize}
             onChange={(v) => setForm((f) => ({ ...f, trackPantsSize: v }))}
@@ -220,16 +218,22 @@ export function JerseySizesForm() {
             Between sizes? Pick the larger one — kids grow fast.
           </p>
           <div>
-            <label htmlFor="jersey-notes" className="block text-sm font-medium text-neutral-700 mb-1">
-              Fit notes <span className="text-neutral-400 font-normal">(optional)</span>
+            <label htmlFor="jersey-number" className="block text-sm font-medium text-neutral-700 mb-1">
+              Jersey number <span className="text-neutral-400 font-normal">(printed on the back)</span>
             </label>
-            <input
-              id="jersey-notes" type="text"
-              value={form.notes}
-              onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value.slice(0, 300) }))}
-              placeholder="e.g. tall for their age, prefers a loose fit"
-              className={inputCn}
-            />
+            <div className="relative">
+              <Hash className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
+              <input
+                id="jersey-number" type="text" inputMode="numeric" required
+                pattern="[0-9]{1,2}" maxLength={2}
+                aria-describedby="jersey-number-hint"
+                value={form.jerseyNumber}
+                onChange={(e) => setForm((f) => ({ ...f, jerseyNumber: e.target.value.replace(/\D/g, "").slice(0, 2) }))}
+                placeholder="0–99"
+                className={cn(inputCn, "pl-10")}
+              />
+            </div>
+            <p id="jersey-number-hint" className="mt-1 text-xs text-neutral-400">Any number from 0 to 99.</p>
           </div>
         </div>
 
@@ -245,19 +249,6 @@ export function JerseySizesForm() {
                 value={form.parentName}
                 onChange={(e) => setForm((f) => ({ ...f, parentName: e.target.value }))}
                 placeholder="Your name"
-                className={cn(inputCn, "pl-10")}
-              />
-            </div>
-          </div>
-          <div>
-            <label htmlFor="jersey-phone" className="block text-sm font-medium text-neutral-700 mb-1">Phone</label>
-            <div className="relative">
-              <Phone className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-              <input
-                id="jersey-phone" type="tel" required
-                value={form.phone}
-                onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-                placeholder="(443) 000-0000"
                 className={cn(inputCn, "pl-10")}
               />
             </div>
