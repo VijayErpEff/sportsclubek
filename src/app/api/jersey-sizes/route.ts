@@ -8,7 +8,8 @@ const SURVEY1_KEY = "jersey_size_submissions";
 const LEADS_KEY = "leads";
 const ADMIN_PIN = process.env.ADMIN_PIN || "6886";
 
-const VALID_SIZES = ["YXS", "YS", "YM", "YL", "AS", "AM", "AL", "AXL", "A2XL"];
+const cleanSize = (v: unknown) =>
+  typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, 40) : "";
 
 export async function POST(request: Request) {
   if (!redis) {
@@ -29,11 +30,11 @@ export async function POST(request: Request) {
     if (!Array.isArray(sports) || sports.length === 0) {
       return NextResponse.json({ error: "Select at least one sport" }, { status: 400 });
     }
-    if (!jerseySize || !VALID_SIZES.includes(jerseySize)) {
-      return NextResponse.json({ error: "Invalid jersey size" }, { status: 400 });
+    if (!cleanSize(jerseySize)) {
+      return NextResponse.json({ error: "Shirt size is required" }, { status: 400 });
     }
-    if (!trackPantsSize || !VALID_SIZES.includes(trackPantsSize)) {
-      return NextResponse.json({ error: "Invalid track pants size" }, { status: 400 });
+    if (!cleanSize(trackPantsSize)) {
+      return NextResponse.json({ error: "Pants size is required" }, { status: 400 });
     }
     if (typeof jerseyNumber !== "string" || !/^\d{1,2}$/.test(jerseyNumber)) {
       return NextResponse.json({ error: "Jersey number must be 0–99" }, { status: 400 });
@@ -49,8 +50,8 @@ export async function POST(request: Request) {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       athleteName: athleteName.trim().slice(0, 100),
       sports,
-      jerseySize,
-      trackPantsSize,
+      jerseySize: cleanSize(jerseySize),
+      trackPantsSize: cleanSize(trackPantsSize),
       jerseyNumber,
       parentName: parentName.trim().slice(0, 100),
       email: email.trim().toLowerCase(),
@@ -108,8 +109,11 @@ export async function GET(request: Request) {
           athleteName: string; jerseySize: string; trackPantsSize: string;
           sports: string[]; jerseyNumber?: string;
         };
-        jerseyCount[sub.jerseySize] = (jerseyCount[sub.jerseySize] || 0) + 1;
-        pantsCount[sub.trackPantsSize] = (pantsCount[sub.trackPantsSize] || 0) + 1;
+        // Free-text sizes: group case-insensitively ("adult m" == "Adult M")
+        const shirt = sub.jerseySize.toUpperCase();
+        const pants = sub.trackPantsSize.toUpperCase();
+        jerseyCount[shirt] = (jerseyCount[shirt] || 0) + 1;
+        pantsCount[pants] = (pantsCount[pants] || 0) + 1;
         for (const sport of sub.sports || []) sportCount[sport] = (sportCount[sport] || 0) + 1;
         if (sub.jerseyNumber) (numberOwners[sub.jerseyNumber] ||= []).push(sub.athleteName);
       }

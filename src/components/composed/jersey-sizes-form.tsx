@@ -9,18 +9,6 @@ import { SPORTS } from "@/lib/constants/site";
 
 const APPLE_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
-const SIZE_OPTIONS = [
-  { value: "YXS", label: "Youth XS" },
-  { value: "YS", label: "Youth S" },
-  { value: "YM", label: "Youth M" },
-  { value: "YL", label: "Youth L" },
-  { value: "AS", label: "Adult S" },
-  { value: "AM", label: "Adult M" },
-  { value: "AL", label: "Adult L" },
-  { value: "AXL", label: "Adult XL" },
-  { value: "A2XL", label: "Adult 2XL" },
-];
-
 interface JerseySizesFormData {
   athleteName: string;
   sports: string[];
@@ -41,36 +29,25 @@ const EMPTY_FORM: JerseySizesFormData = {
   email: "",
 };
 
-function SizePicker({
-  legend, value, onChange, name,
+function SizeInput({
+  label, id, value, onChange,
 }: {
-  legend: string;
+  label: string;
+  id: string;
   value: string;
   onChange: (v: string) => void;
-  name: string;
 }) {
   return (
-    <fieldset>
-      <legend className="block text-sm font-medium text-neutral-700 mb-2">{legend}</legend>
-      <div className="grid grid-cols-3 gap-2">
-        {SIZE_OPTIONS.map((size) => (
-          <button
-            key={`${name}-${size.value}`}
-            type="button"
-            onClick={() => onChange(size.value)}
-            className={cn(
-              "min-h-[44px] rounded-xl border-2 px-2 py-2.5 text-sm font-semibold transition-all",
-              value === size.value
-                ? "border-accent bg-accent/5 text-accent ring-1 ring-accent/20"
-                : "border-neutral-200 text-neutral-700 hover:border-neutral-300 hover:bg-neutral-50"
-            )}
-            aria-pressed={value === size.value}
-          >
-            {size.label}
-          </button>
-        ))}
-      </div>
-    </fieldset>
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-neutral-700 mb-1">{label}</label>
+      <input
+        id={id} type="text" required maxLength={40}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="e.g. Youth M, Adult L, 10-12"
+        className="w-full px-4 py-3 rounded-xl border border-neutral-200 bg-white text-neutral-900 text-sm outline-none focus:border-accent/50 focus:ring-2 focus:ring-accent/20 transition-colors placeholder:text-neutral-400"
+      />
+    </div>
   );
 }
 
@@ -90,8 +67,8 @@ export function JerseySizesForm() {
   const canSubmit =
     form.athleteName.trim() !== "" &&
     form.sports.length > 0 &&
-    form.jerseySize !== "" &&
-    form.trackPantsSize !== "" &&
+    form.jerseySize.trim() !== "" &&
+    form.trackPantsSize.trim() !== "" &&
     /^\d{1,2}$/.test(form.jerseyNumber) &&
     form.parentName.trim() !== "" &&
     form.email.trim() !== "";
@@ -202,20 +179,20 @@ export function JerseySizesForm() {
 
         {/* ── Sizes ─────────────────────────────── */}
         <div className="space-y-5 border-t border-neutral-100 pt-5">
-          <SizePicker
-            legend="Shirt size"
-            name="jersey"
+          <SizeInput
+            label="Shirt size"
+            id="jersey-shirt-size"
             value={form.jerseySize}
             onChange={(v) => setForm((f) => ({ ...f, jerseySize: v }))}
           />
-          <SizePicker
-            legend="Pants size"
-            name="pants"
+          <SizeInput
+            label="Pants size"
+            id="jersey-pants-size"
             value={form.trackPantsSize}
             onChange={(v) => setForm((f) => ({ ...f, trackPantsSize: v }))}
           />
           <p className="text-xs text-neutral-400">
-            Between sizes? Pick the larger one — kids grow fast.
+            Write the size the way it&rsquo;s on their clothes. Between sizes? Go one up — kids grow fast.
           </p>
           <div>
             <label htmlFor="jersey-number" className="block text-sm font-medium text-neutral-700 mb-1">
